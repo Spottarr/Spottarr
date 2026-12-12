@@ -14,14 +14,14 @@ internal static class NewznabHttpRequestExtensions
     public static UriBuilder GetDetailsUri(this HttpRequest request, int id)
     {
         var b = request.GetApiUri();
-        b.Query = $"?t=search&guid={id}";
+        b.Query = $"?t=search&id={id}";
         return b;
     }
 
     public static UriBuilder GetNzbUri(this HttpRequest request, int id)
     {
         var b = request.GetApiUri();
-        b.Query = $"?t=get&guid={id}";
+        b.Query = $"?t=get&id={id}";
         return b;
     }
 
