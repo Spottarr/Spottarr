@@ -7,7 +7,7 @@ ENV DOTNET_RUNNING_IN_CONTAINER_FAST_MODE=true
 ENV ASPNETCORE_HTTP_PORTS=8383
 EXPOSE 8383
 
-FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine AS build
 ARG BUILD_CONFIGURATION=Release
 ARG BUILD_VERSION=v1.0.0
 WORKDIR /src
