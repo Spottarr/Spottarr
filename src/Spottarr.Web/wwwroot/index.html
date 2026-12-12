@@ -10,7 +10,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
     <link rel="icon" href="/favicon.ico" sizes="any">
     <link rel="icon" href="/logo.svg" type="image/svg+xml">
-    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="https://unpkg.com/htmx.org@4.0.2"></script>
 </head>
 <body>
 <main id="main">
@@ -18,7 +18,7 @@
         <img src="logo.svg" width="200" height="200" alt="Spottarr"/>
         <h1>Spottarr</h1>
         <a class="btn" href="/scalar/">Newznab API</a>
-        <div hx-trigger="load" hx-trigger="load" hx-get="/htmx/stats" hx-swap="innerHTML">
+        <div hx-trigger="load" hx-get="/htmx/stats" hx-swap="innerHTML" hx-status:5xx="swap:none">
 
         </div>
         <a href="https://github.com/Spottarr/Spottarr" target="_blank" class="github">
