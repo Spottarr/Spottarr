@@ -41,6 +41,6 @@
     <PackageVersion Include="Scalar.AspNetCore" Version="3.5.0" />
     <PackageVersion Include="Spottarr.Usenet" Version="6.1.0" />
     <PackageVersion Include="System.ServiceModel.Syndication" Version="11.0.1" />
-    <PackageVersion Include="TUnit" Version="1.92.0" />
+    <PackageVersion Include="TUnit" Version="1.92.1" />
   </ItemGroup>
 </Project>
