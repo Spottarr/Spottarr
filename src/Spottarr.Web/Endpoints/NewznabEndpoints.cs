@@ -77,12 +77,16 @@ internal static class NewznabEndpoints
             .MapGet(
                 "/get",
                 async (
-                    [FromQuery(Name = "guid")] int id,
+                    [FromQuery(Name = "id")] int? id,
+                    [FromQuery(Name = "guid")] int? guid,
                     ISpotnetAttachmentService spotnetAttachmentService,
                     CancellationToken cancellationToken
                 ) =>
                 {
-                    var result = await spotnetAttachmentService.FetchNzb(id, cancellationToken);
+                    if ((id ?? guid) is not { } spotId)
+                        return Results.BadRequest();
+
+                    var result = await spotnetAttachmentService.FetchNzb(spotId, cancellationToken);
                     return result == null
                         ? Results.NotFound()
                         : Results.File(
@@ -94,6 +98,7 @@ internal static class NewznabEndpoints
             )
             .Produces(StatusCodes.Status200OK, contentType: "application/x-nzb")
             .Produces(StatusCodes.Status404NotFound)
+            .Produces(StatusCodes.Status400BadRequest)
             .WithDescription("Get the NZB file for a spot.");
     }
 
@@ -103,7 +108,8 @@ internal static class NewznabEndpoints
         IApplicationVersionService versionService,
         HttpRequest request,
         CancellationToken cancellationToken,
-        [FromQuery(Name = "guid")] int id = 0,
+        [FromQuery(Name = "id")] int? id = null,
+        [FromQuery(Name = "guid")] int? guid = null,
         [FromQuery(Name = "limit")] int limit = DefaultPageSize,
         [FromQuery(Name = "imdbid")] string? imdbId = null,
         [FromQuery(Name = "cat")] string? categories = null,
@@ -125,7 +131,7 @@ internal static class NewznabEndpoints
 
         var filter = new SpotSearchFilter
         {
-            Id = id,
+            Id = id ?? guid ?? 0,
             Offset = offset,
             Limit = clampedLimit,
             Query = query,
