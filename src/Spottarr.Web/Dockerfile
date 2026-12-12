@@ -1,4 +1,4 @@
-﻿FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS base
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine AS base
 RUN mkdir -p /data && chown -R $APP_UID /data && chmod -R 755 /data
 RUN apk add --no-cache curl tzdata
 USER $APP_UID
