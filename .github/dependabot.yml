@@ -21,6 +21,17 @@ updates:
         update-types:
           - "minor"
           - "patch"
+  - package-ecosystem: "docker"
+    directory: "/src/Spottarr.Web"
+    schedule:
+      interval: "weekly"
+      day: "saturday"
+      time: "10:00"
+      timezone: "Europe/Amsterdam"
+    groups:
+      dotnet-images:
+        patterns:
+          - "mcr.microsoft.com/dotnet/*"
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
