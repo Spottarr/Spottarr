@@ -16,7 +16,7 @@ internal static class NewznabMapper
     {
         var item = MapSpot(spot, detailsUri, nzbUri)
             .AddNewznabNzbUrl(nzbUri, spot.Bytes)
-            .AddCategories(spot.NewznabCategories)
+            .AddCategories(spot.NewznabCategories.Select(c => c.Category))
             .AddPublishDate(spot.SpottedAt);
 
         if (!string.IsNullOrEmpty(spot.ReleaseTitle))
@@ -58,7 +58,9 @@ internal static class NewznabMapper
             .AddNewznabAttribute("size", spot.Bytes.ToString(CultureInfo.InvariantCulture))
             .AddNewznabAttributes(
                 "category",
-                spot.NewznabCategories.Select(c => ((int)c).ToString(CultureInfo.InvariantCulture))
+                spot.NewznabCategories.Select(c =>
+                    ((int)c.Category).ToString(CultureInfo.InvariantCulture)
+                )
             )
             .AddNewznabAttribute("guid", spot.Id.ToString(CultureInfo.InvariantCulture))
             .AddNewznabAttribute("poster", spot.Spotter)

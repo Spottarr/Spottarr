@@ -23,7 +23,7 @@ internal static class SpotMapper
             NzbMessageIds = [.. spot.NzbMessageIds],
             ImageMessageIds = [.. spot.ImageMessageIds],
             Type = spot.Type.ToString(),
-            NewznabCategories = [.. spot.NewznabCategories.Select(c => (int)c)],
+            NewznabCategories = [.. spot.NewznabCategories.Select(c => (int)c.Category)],
             Years = [.. spot.Years],
             Seasons = [.. spot.Seasons],
             Episodes = [.. spot.Episodes],

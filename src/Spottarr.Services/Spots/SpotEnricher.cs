@@ -27,7 +27,9 @@ internal static class SpotEnricher
         spot.Years.Replace(years);
         spot.Seasons.Replace(seasons);
         spot.Episodes.Replace(episodes);
-        spot.NewznabCategories.Replace(NewznabCategoryMapper.Map(spot));
+        spot.NewznabCategories.Replace(
+            NewznabCategoryMapper.Map(spot).Select(c => new SpotNewznabCategory { Category = c })
+        );
         spot.ImdbId = ImdbIdParser.Parse(spot.Url)?.Truncate(Spot.TinyMaxLength);
         spot.IndexedAt = indexedAt;
     }
