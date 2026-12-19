@@ -38,6 +38,39 @@ internal static class SpotPersistenceExtensions
         }
     }
 
+    /// <summary>
+    /// Writes the category rows of the given spots, which are already stored and carry their
+    /// generated ids. Unlike the search vector, a category row is the same on both providers, so
+    /// there is nothing to dispatch on.
+    /// </summary>
+    public static async Task UpsertSpotNewznabCategoriesAsync(
+        this SpottarrDbContext dbContext,
+        IReadOnlyList<Spot> spots,
+        bool replaceExisting,
+        CancellationToken cancellationToken
+    )
+    {
+        if (replaceExisting)
+        {
+            var spotIds = spots.Select(s => s.Id).ToHashSet();
+            await dbContext
+                .SpotNewznabCategories.Where(c => spotIds.Contains(c.SpotId))
+                .ExecuteDeleteAsync(cancellationToken);
+        }
+
+        var categories = spots
+            .SelectMany(s =>
+                s.NewznabCategories.Select(c => new SpotNewznabCategory
+                {
+                    SpotId = s.Id,
+                    Category = c.Category,
+                })
+            )
+            .ToList();
+
+        await dbContext.ExecuteBulkInsertAsync(categories, cancellationToken: cancellationToken);
+    }
+
     public static Task UpsertFtsSpotsAsync(
         this SpottarrDbContext dbContext,
         IReadOnlyList<Spot> spots,

@@ -92,7 +92,6 @@ internal sealed class SpotReindexService : MarkedSpotProcessor, ISpotReindexServ
                                 Years = inserted.Years,
                                 Seasons = inserted.Seasons,
                                 Episodes = inserted.Episodes,
-                                NewznabCategories = inserted.NewznabCategories,
                                 ImdbId = inserted.ImdbId,
                                 TvdbId = inserted.TvdbId,
                                 IndexedAt = inserted.IndexedAt,
@@ -104,6 +103,7 @@ internal sealed class SpotReindexService : MarkedSpotProcessor, ISpotReindexServ
 
                 // After the spots are stored: the search vector is derived from their stored text.
                 await db.UpsertFtsSpotsAsync(spots, replaceExisting: true, ct);
+                await db.UpsertSpotNewznabCategoriesAsync(spots, replaceExisting: true, ct);
             },
             cancellationToken
         );

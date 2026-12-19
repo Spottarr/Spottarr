@@ -132,13 +132,29 @@ internal sealed class SpotImportService : ISpotImportService
             _logger,
             async (db, ct) =>
             {
-                var insertedSpots = await db.ExecuteBulkInsertReturnEntitiesAsync(
-                    spots,
-                    new OnConflictOptions<Spot> { Match = spot => spot.MessageId },
-                    ct
-                );
+                // Only the generated ids are new information: the rows come back out of the
+                // database, so they do not carry the categories, which never were a column.
+                var createdIds = (
+                    await db.ExecuteBulkInsertReturnEntitiesAsync(
+                        spots,
+                        new OnConflictOptions<Spot> { Match = spot => spot.MessageId },
+                        ct
+                    )
+                ).ToDictionary(row => row.MessageId, row => row.Id);
 
-                await db.UpsertFtsSpotsAsync(insertedSpots, replaceExisting: false, ct);
+                // A spot that was already stored conflicts and is not returned. It needs no
+                // further work: its search vector and categories are already there. A batch can
+                // carry the same message id twice, which stores a single row, so only one of the
+                // parsed spots may claim its id.
+                var createdSpots = spots
+                    .DistinctBy(s => s.MessageId)
+                    .Where(s => createdIds.ContainsKey(s.MessageId))
+                    .ToList();
+                foreach (var spot in createdSpots)
+                    spot.Id = createdIds[spot.MessageId];
+
+                await db.UpsertFtsSpotsAsync(createdSpots, replaceExisting: false, ct);
+                await db.UpsertSpotNewznabCategoriesAsync(createdSpots, replaceExisting: false, ct);
             },
             cancellationToken
         );
