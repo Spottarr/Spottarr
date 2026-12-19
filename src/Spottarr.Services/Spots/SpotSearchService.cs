@@ -38,7 +38,9 @@ internal sealed class SpotSearchService : ISpotSearchService
             query = query.Where(s => s.Id == filter.Id);
 
         if (filter.Categories.Count > 0)
-            query = query.Where(s => s.NewznabCategories.Any(y => filter.Categories.Contains(y)));
+            query = query.Where(s =>
+                s.NewznabCategories.Any(c => filter.Categories.Contains(c.Category))
+            );
 
         if (filter.Types.Count > 0)
             query = query.Where(s => filter.Types.Contains(s.Type));
@@ -79,24 +81,44 @@ internal sealed class SpotSearchService : ISpotSearchService
     public Task<int> Count(CancellationToken cancellationToken) =>
         _dbContext.Spots.CountAsync(cancellationToken);
 
-    private static async Task<(IList<Spot>, int)> ExecuteSearch(
+    private async Task<(IList<Spot>, int)> ExecuteSearch(
         IQueryable<Spot> query,
         SpotSearchFilter filter,
         CancellationToken cancellationToken
     )
     {
-        var count = await query.CountAsync(cancellationToken);
+        var count = await CountMatches(query, filter, cancellationToken);
         if (count == 0)
             return ([], count);
 
         var spots = await query
             .OrderByDescending(s => s.SpottedAt)
+            .ThenBy(s => s.Id)
             .Skip(filter.Offset)
             .Take(filter.Limit)
+            .IncludeNewznabCategories()
             .ToListAsync(cancellationToken);
 
         return (spots, count);
     }
+
+    /// <summary>
+    /// Counting the spots that carry one of the requested categories reads nothing but the category
+    /// index, where counting the same spots on the spots table costs a scan of it. The spots table
+    /// is only counted when the search narrows on something the category index does not hold.
+    /// </summary>
+    private Task<int> CountMatches(
+        IQueryable<Spot> query,
+        SpotSearchFilter filter,
+        CancellationToken cancellationToken
+    ) =>
+        filter.FiltersOnlyByCategory
+            ? _dbContext
+                .SpotNewznabCategories.Where(c => filter.Categories.Contains(c.Category))
+                .Select(c => c.SpotId)
+                .Distinct()
+                .CountAsync(cancellationToken)
+            : query.CountAsync(cancellationToken);
 
     private Task<(IList<Spot> Spots, int Count)> ExecuteFullTextSearch(
         IQueryable<Spot> query,
@@ -151,9 +173,11 @@ internal sealed class SpotSearchService : ISpotSearchService
         var spots = await ftsQuery
             .OrderBy(x => x.Fts.Rank)
             .ThenByDescending(x => x.Spot.SpottedAt)
+            .ThenBy(x => x.Spot.Id)
             .Select(x => x.Spot)
             .Skip(filter.Offset)
             .Take(filter.Limit)
+            .IncludeNewznabCategories()
             .ToListAsync(cancellationToken);
 
         return (spots, count);
@@ -191,9 +215,11 @@ internal sealed class SpotSearchService : ISpotSearchService
                 )
             )
             .ThenByDescending(x => x.Spot.SpottedAt)
+            .ThenBy(x => x.Spot.Id)
+            .Select(x => x.Spot)
             .Skip(filter.Offset)
             .Take(filter.Limit)
-            .Select(x => x.Spot)
+            .IncludeNewznabCategories()
             .ToListAsync(cancellationToken);
 
         return (spots, count);
