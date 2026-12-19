@@ -16,6 +16,7 @@ public sealed class SpottarrDbContext : DbContext, IDataProtectionKeyContext
     private readonly DatabaseOptions _options;
 
     public DbSet<Spot> Spots { get; set; } = null!;
+    public DbSet<SpotNewznabCategory> SpotNewznabCategories { get; set; } = null!;
     public DbSet<FtsSpot> FtsSpots { get; set; } = null!;
     public DbSet<DataProtectionKey> DataProtectionKeys { get; set; } = null!;
 
@@ -84,6 +85,19 @@ public sealed class SpottarrDbContext : DbContext, IDataProtectionKeyContext
             // Only spots waiting to be reprocessed are indexed here, the steady state is zero rows.
             x.HasIndex(s => s.IndexedAt).HasFilter("\"IndexedAt\" IS NULL");
             x.HasIndex(s => s.ImportedAt).HasFilter("\"ImportedAt\" IS NULL");
+        });
+
+        modelBuilder.Entity<SpotNewznabCategory>(x =>
+        {
+            x.HasKey(c => new { c.SpotId, c.Category });
+            x.HasOne(c => c.Spot)
+                .WithMany(s => s.NewznabCategories)
+                .HasForeignKey(c => c.SpotId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Searches filter by category and count the distinct spots that match, so both columns
+            // have to be in the index for that count to stay off the spots table.
+            x.HasIndex(c => new { c.Category, c.SpotId });
         });
 
         // Both providers keep the full text index in its own table so that updating a spot never
