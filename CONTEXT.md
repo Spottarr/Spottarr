@@ -75,6 +75,9 @@ entities, stores them in a database, and serves them through a **Newznab**-compa
   limits, registration, searching, and the category tree.
 - **NewznabCategory** — the standardized numeric category taxonomy (e.g. `2000` Movies, `1000`
   Console). Spot metadata is mapped onto these via `NewznabCategoryMapper`.
+- **SpotNewznabCategory** — the assignment of a NewznabCategory to a Spot. A spot carries several, typically
+  a parent and one or more leaves. It is the only spot attribute clients can filter on that is stored
+  on its own, see ADR 0006.
 - **SpotSearchFilter** — the parsed query a *Arr sends: free-text query, categories, types, years,
   seasons/episodes, IMDB id, and paging (offset/limit).
 - **API key** — optional Newznab authorization (`Newznab.ApiKey`); when unset the API is open.
