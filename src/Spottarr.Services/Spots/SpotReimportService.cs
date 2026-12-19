@@ -124,6 +124,16 @@ internal sealed class SpotReimportService : MarkedSpotProcessor, ISpotReimportSe
 
                     // After the spots are stored: the search vector is derived from their stored text.
                     await db.UpsertFtsSpotsAsync(rereadSpots, replaceExisting: true, ct);
+
+                    // A reread without usable spot xml is left unenriched and marked to be
+                    // reindexed, so it derived no categories to write. Replacing them would delete
+                    // the ones it is still categorised by.
+                    var enrichedSpots = rereadSpots.Where(s => s.IndexedAt != null).ToList();
+                    await db.UpsertSpotNewznabCategoriesAsync(
+                        enrichedSpots,
+                        replaceExisting: true,
+                        ct
+                    );
                 }
 
                 if (!unavailable.IsEmpty)
@@ -179,7 +189,6 @@ internal sealed class SpotReimportService : MarkedSpotProcessor, ISpotReimportSe
                     ApplicationPlatforms = inserted.ApplicationPlatforms,
                     ApplicationGenres = inserted.ApplicationGenres,
                     ApplicationTypes = inserted.ApplicationTypes,
-                    NewznabCategories = inserted.NewznabCategories,
                     Years = inserted.Years,
                     Seasons = inserted.Seasons,
                     Episodes = inserted.Episodes,
