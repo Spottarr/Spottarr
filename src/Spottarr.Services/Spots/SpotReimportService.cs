@@ -120,7 +120,7 @@ internal sealed class SpotReimportService : MarkedSpotProcessor, ISpotReimportSe
             {
                 if (rereadSpots.Count > 0)
                 {
-                    await db.ExecuteBulkInsertAsync(rereadSpots, ReimportedSpot, ct);
+                    await db.UpsertSpotsAsync(rereadSpots, ReimportedSpot, ct);
 
                     // After the spots are stored: the search vector is derived from their stored text.
                     await db.UpsertFtsSpotsAsync(rereadSpots, replaceExisting: true, ct);
@@ -150,53 +150,47 @@ internal sealed class SpotReimportService : MarkedSpotProcessor, ISpotReimportSe
         );
     }
 
-    private static OnConflictOptions<Spot> ReimportedSpot =>
-        new()
-        {
-            // Without a match the spots are inserted as new rows, because the bulk insert does not
-            // carry their generated ids, and they collide on the unique message id.
-            Match = spot => spot.MessageId,
-            Update = (existing, inserted) =>
-                new Spot
-                {
-                    Type = inserted.Type,
-                    Title = inserted.Title,
-                    ReleaseTitle = inserted.ReleaseTitle,
-                    Description = inserted.Description,
-                    Tag = inserted.Tag,
-                    Url = inserted.Url,
-                    Filename = inserted.Filename,
-                    Newsgroup = inserted.Newsgroup,
-                    Spotter = inserted.Spotter,
-                    Bytes = inserted.Bytes,
-                    NzbMessageIds = inserted.NzbMessageIds,
-                    ImageMessageIds = inserted.ImageMessageIds,
-                    SpottedAt = inserted.SpottedAt,
-                    ImageTypes = inserted.ImageTypes,
-                    ImageFormats = inserted.ImageFormats,
-                    ImageSources = inserted.ImageSources,
-                    ImageLanguages = inserted.ImageLanguages,
-                    ImageGenres = inserted.ImageGenres,
-                    AudioTypes = inserted.AudioTypes,
-                    AudioFormats = inserted.AudioFormats,
-                    AudioSources = inserted.AudioSources,
-                    AudioBitrates = inserted.AudioBitrates,
-                    AudioGenres = inserted.AudioGenres,
-                    GamePlatforms = inserted.GamePlatforms,
-                    GameFormats = inserted.GameFormats,
-                    GameGenres = inserted.GameGenres,
-                    GameTypes = inserted.GameTypes,
-                    ApplicationPlatforms = inserted.ApplicationPlatforms,
-                    ApplicationGenres = inserted.ApplicationGenres,
-                    ApplicationTypes = inserted.ApplicationTypes,
-                    Years = inserted.Years,
-                    Seasons = inserted.Seasons,
-                    Episodes = inserted.Episodes,
-                    ImdbId = inserted.ImdbId,
-                    TvdbId = inserted.TvdbId,
-                    IndexedAt = inserted.IndexedAt,
-                    ImportedAt = inserted.ImportedAt,
-                    UpdatedAt = inserted.UpdatedAt,
-                },
-        };
+    private static Expression<Func<Spot, Spot, object>> ReimportedSpot =>
+        (existing, inserted) =>
+            new Spot
+            {
+                Type = inserted.Type,
+                Title = inserted.Title,
+                ReleaseTitle = inserted.ReleaseTitle,
+                Description = inserted.Description,
+                Tag = inserted.Tag,
+                Url = inserted.Url,
+                Filename = inserted.Filename,
+                Newsgroup = inserted.Newsgroup,
+                Spotter = inserted.Spotter,
+                Bytes = inserted.Bytes,
+                NzbMessageIds = inserted.NzbMessageIds,
+                ImageMessageIds = inserted.ImageMessageIds,
+                SpottedAt = inserted.SpottedAt,
+                ImageTypes = inserted.ImageTypes,
+                ImageFormats = inserted.ImageFormats,
+                ImageSources = inserted.ImageSources,
+                ImageLanguages = inserted.ImageLanguages,
+                ImageGenres = inserted.ImageGenres,
+                AudioTypes = inserted.AudioTypes,
+                AudioFormats = inserted.AudioFormats,
+                AudioSources = inserted.AudioSources,
+                AudioBitrates = inserted.AudioBitrates,
+                AudioGenres = inserted.AudioGenres,
+                GamePlatforms = inserted.GamePlatforms,
+                GameFormats = inserted.GameFormats,
+                GameGenres = inserted.GameGenres,
+                GameTypes = inserted.GameTypes,
+                ApplicationPlatforms = inserted.ApplicationPlatforms,
+                ApplicationGenres = inserted.ApplicationGenres,
+                ApplicationTypes = inserted.ApplicationTypes,
+                Years = inserted.Years,
+                Seasons = inserted.Seasons,
+                Episodes = inserted.Episodes,
+                ImdbId = inserted.ImdbId,
+                TvdbId = inserted.TvdbId,
+                IndexedAt = inserted.IndexedAt,
+                ImportedAt = inserted.ImportedAt,
+                UpdatedAt = inserted.UpdatedAt,
+            };
 }
