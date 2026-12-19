@@ -1,7 +1,9 @@
 using System.Data.Common;
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using PhenX.EntityFrameworkCore.BulkInsert.Extensions;
+using PhenX.EntityFrameworkCore.BulkInsert.Options;
 using Spottarr.Configuration.Options;
 using Spottarr.Data;
 using Spottarr.Data.Entities;
@@ -37,6 +39,24 @@ internal static class SpotPersistenceExtensions
             logger.FailedToSaveSpots(ex);
         }
     }
+
+    /// <summary>
+    /// Writes spots that are already stored, matched on their primary key. Copying the generated
+    /// columns is what puts the ids on the wire; without them every spot arrives with id zero and is
+    /// inserted as a new row instead of updating the one it came from.
+    /// </summary>
+    public static Task UpsertSpotsAsync(
+        this SpottarrDbContext dbContext,
+        IReadOnlyList<Spot> spots,
+        Expression<Func<Spot, Spot, object>> update,
+        CancellationToken cancellationToken
+    ) =>
+        dbContext.ExecuteBulkInsertAsync(
+            spots,
+            o => o.CopyGeneratedColumns = true,
+            new OnConflictOptions<Spot> { Match = spot => new { spot.Id }, Update = update },
+            cancellationToken
+        );
 
     /// <summary>
     /// Writes the category rows of the given spots, which are already stored and carry their

@@ -77,27 +77,20 @@ internal sealed class SpotReindexService : MarkedSpotProcessor, ISpotReindexServ
             _logger,
             async (db, ct) =>
             {
-                await db.ExecuteBulkInsertAsync(
+                await db.UpsertSpotsAsync(
                     spots,
-                    new OnConflictOptions<Spot>
-                    {
-                        // Without a match the spots are inserted as new rows, because the bulk
-                        // insert does not carry their generated ids, and they collide on the unique
-                        // message id.
-                        Match = spot => spot.MessageId,
-                        Update = (existing, inserted) =>
-                            new Spot
-                            {
-                                ReleaseTitle = inserted.ReleaseTitle,
-                                Years = inserted.Years,
-                                Seasons = inserted.Seasons,
-                                Episodes = inserted.Episodes,
-                                ImdbId = inserted.ImdbId,
-                                TvdbId = inserted.TvdbId,
-                                IndexedAt = inserted.IndexedAt,
-                                UpdatedAt = inserted.UpdatedAt,
-                            },
-                    },
+                    (existing, inserted) =>
+                        new Spot
+                        {
+                            ReleaseTitle = inserted.ReleaseTitle,
+                            Years = inserted.Years,
+                            Seasons = inserted.Seasons,
+                            Episodes = inserted.Episodes,
+                            ImdbId = inserted.ImdbId,
+                            TvdbId = inserted.TvdbId,
+                            IndexedAt = inserted.IndexedAt,
+                            UpdatedAt = inserted.UpdatedAt,
+                        },
                     ct
                 );
 
