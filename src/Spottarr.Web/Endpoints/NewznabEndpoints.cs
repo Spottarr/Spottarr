@@ -121,12 +121,11 @@ internal static class NewznabEndpoints
     )
     {
         var clampedLimit = Math.Clamp(limit, 0, 100);
-        var parsedCategories =
-            categories
-                ?.Split(',', StringSplitOptions.RemoveEmptyEntries)
-                .Select(s => Enum.TryParse<NewznabCategory>(s, out var c) ? c : 0)
-                .Where(c => c != 0)
-                .ToHashSet()
+        var parsedCategories = categories
+            ?.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(s => Enum.TryParse<NewznabCategory>(s, out var c) ? c : 0)
+            .Where(c => c != 0)
+            .ToHashSet()
             ?? [];
 
         var filter = new SpotSearchFilter

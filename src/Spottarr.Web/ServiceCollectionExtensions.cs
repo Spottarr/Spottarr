@@ -47,22 +47,16 @@ internal static class ServiceCollectionExtensions
 
         services.AddAuthorization(options =>
         {
-            options.AddPolicy(
-                "newznab",
-                policy =>
-                {
-                    policy.AddAuthenticationSchemes("newznab");
-                    policy.RequireAuthenticatedUser();
-                }
-            );
-            options.AddPolicy(
-                AdminAuthenticationHandler.SchemeName,
-                policy =>
-                {
-                    policy.AddAuthenticationSchemes(AdminAuthenticationHandler.SchemeName);
-                    policy.RequireAuthenticatedUser();
-                }
-            );
+            options.AddPolicy("newznab", policy =>
+            {
+                policy.AddAuthenticationSchemes("newznab");
+                policy.RequireAuthenticatedUser();
+            });
+            options.AddPolicy(AdminAuthenticationHandler.SchemeName, policy =>
+            {
+                policy.AddAuthenticationSchemes(AdminAuthenticationHandler.SchemeName);
+                policy.RequireAuthenticatedUser();
+            });
         });
 
         services.AddProblemDetails();
