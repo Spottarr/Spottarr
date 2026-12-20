@@ -17,20 +17,17 @@ internal static partial class SpotnetXmlCleaner
     /// <returns></returns>
     internal static string Clean(string xml) =>
         SpotnetInvalidXmlRegex()
-            .Replace(
-                xml,
-                match =>
+            .Replace(xml, match =>
+            {
+                return match.Value switch
                 {
-                    return match.Value switch
-                    {
-                        "ImageWidth" => "Image Width",
-                        "'Height=" => "' Height=",
-                        "\"Height=" => "\" Height=",
-                        "Image" => "Image ",
-                        "'" => "' ",
-                        "\"" => "\" ",
-                        _ => match.Value,
-                    };
-                }
-            );
+                    "ImageWidth" => "Image Width",
+                    "'Height=" => "' Height=",
+                    "\"Height=" => "\" Height=",
+                    "Image" => "Image ",
+                    "'" => "' ",
+                    "\"" => "\" ",
+                    _ => match.Value,
+                };
+            });
 }

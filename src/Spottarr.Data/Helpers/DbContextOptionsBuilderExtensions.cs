@@ -15,15 +15,13 @@ internal static class DbContextOptionsBuilderExtensions
         options.Provider switch
         {
             DatabaseProvider.Sqlite => builder
-                .UseSqlite(
-                    $"Data Source={DbPathHelper.GetDbPath()}",
-                    x => x.MigrationsAssembly("Spottarr.Data.Sqlite")
+                .UseSqlite($"Data Source={DbPathHelper.GetDbPath()}", x =>
+                    x.MigrationsAssembly("Spottarr.Data.Sqlite")
                 )
                 .UseBulkInsertSqlite(),
             DatabaseProvider.Postgres => builder
-                .UseNpgsql(
-                    DisablePostgresGssEncryption(options.ConnectionString),
-                    x => x.MigrationsAssembly("Spottarr.Data.PostgreSql")
+                .UseNpgsql(DisablePostgresGssEncryption(options.ConnectionString), x =>
+                    x.MigrationsAssembly("Spottarr.Data.PostgreSql")
                 )
                 .UseBulkInsertPostgreSql(),
             _ => throw new InvalidOperationException("Invalid database provider"),

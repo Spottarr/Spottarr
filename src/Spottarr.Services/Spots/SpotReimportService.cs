@@ -86,24 +86,20 @@ internal sealed class SpotReimportService : MarkedSpotProcessor, ISpotReimportSe
             CancellationToken = cancellationToken,
         };
 
-        await Parallel.ForEachAsync(
-            spots,
-            parallelOptions,
-            async (spot, ct) =>
+        await Parallel.ForEachAsync(spots, parallelOptions, async (spot, ct) =>
+        {
+            switch (await _spotnetSpotService.RereadSpot(spot, ct))
             {
-                switch (await _spotnetSpotService.RereadSpot(spot, ct))
-                {
-                    case SpotReadOutcome.Read:
-                        reread.Add(spot);
-                        break;
-                    case SpotReadOutcome.Unavailable:
-                        unavailable.Add(spot.Id);
-                        break;
-                    case SpotReadOutcome.Failed:
-                        break;
-                }
+                case SpotReadOutcome.Read:
+                    reread.Add(spot);
+                    break;
+                case SpotReadOutcome.Unavailable:
+                    unavailable.Add(spot.Id);
+                    break;
+                case SpotReadOutcome.Failed:
+                    break;
             }
-        );
+        });
 
         var now = DateTimeOffset.Now.UtcDateTime;
         var rereadSpots = reread.ToList();

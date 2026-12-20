@@ -172,8 +172,10 @@ internal sealed class SpotImportService : ISpotImportService
     {
         await using var dbContext = await _dbContextFactory.CreateDbContextAsync(cancellationToken);
         // Only fetch records after the last known record in the DB
-        var lastImportedMessage =
-            await dbContext.Spots.MaxAsync(s => (long?)s.MessageNumber, cancellationToken) ?? 0L;
+        var lastImportedMessage = await dbContext.Spots.MaxAsync(
+            s => (long?)s.MessageNumber,
+            cancellationToken
+        ) ?? 0L;
 
         // No imports yet, determine the article number closest to the given retrieve after date
         var lowWaterMark =

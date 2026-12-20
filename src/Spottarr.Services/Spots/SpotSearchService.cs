@@ -126,8 +126,8 @@ internal sealed class SpotSearchService : ISpotSearchService
         CancellationToken cancellationToken
     )
     {
-        var keywords =
-            QueryExclusionParser.Parse(filter.Query, _dbContext.Provider) ?? string.Empty;
+        var keywords = QueryExclusionParser.Parse(filter.Query, _dbContext.Provider)
+            ?? string.Empty;
 
         return _dbContext.Provider switch
         {
