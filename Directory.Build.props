@@ -13,6 +13,7 @@
     <DockerDefaultTargetOS>Linux</DockerDefaultTargetOS>
     <UseArtifactsOutput>true</UseArtifactsOutput>
     <UserSecretsId>7f7e6c18-6191-4bbb-806a-d164c8171e88</UserSecretsId>
+    <Features>$(Features);runtime-async=on</Features>
   </PropertyGroup>
 
   <!--
