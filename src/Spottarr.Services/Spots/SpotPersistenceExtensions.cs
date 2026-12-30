@@ -88,6 +88,10 @@ internal static class SpotPersistenceExtensions
             )
             .ToList();
 
+        // The bulk insert throws when there are no entities to insert.
+        if (categories.Count == 0)
+            return;
+
         await dbContext.ExecuteBulkInsertAsync(categories, cancellationToken: cancellationToken);
     }
 
