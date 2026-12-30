@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Spottarr.Configuration.Options;
@@ -79,6 +80,70 @@ internal sealed class SpotImportServiceTests
         );
 
         await AssertCategories(database, [NewznabCategory.Tv], [NewznabCategory.Movies]);
+    }
+
+    [Test]
+    public async Task ContinuesAfterBatchOfStoredSpots()
+    {
+        using var database = await TestDatabase.Create();
+        await StoreUnderOlderArticleNumber(database, CreateSpot(1, ImageType.Series));
+
+        // With a batch size of one the stored spot is a batch of its own.
+        await Import(
+            database,
+            batchSize: 1,
+            CreateSpot(1, ImageType.Series),
+            CreateSpot(2, ImageType.Movie)
+        );
+
+        await AssertCategories(database, [NewznabCategory.Tv], [NewznabCategory.Movies]);
+    }
+
+    [Test]
+    public async Task StoresOnlyNewSpotsOfBatch()
+    {
+        using var database = await TestDatabase.Create();
+        await StoreUnderOlderArticleNumber(database, CreateSpot(1, ImageType.Series));
+
+        await Import(
+            database,
+            batchSize: 100,
+            CreateSpot(1, ImageType.Series),
+            CreateSpot(2, ImageType.Movie)
+        );
+
+        await AssertCategories(database, [NewznabCategory.Tv], [NewznabCategory.Movies]);
+    }
+
+    [Test]
+    public async Task ResumesAfterBatchOfStoredSpots()
+    {
+        using var database = await TestDatabase.Create();
+        await StoreUnderOlderArticleNumber(database, CreateSpot(1, ImageType.Series));
+        await Import(database, batchSize: 100, CreateSpot(1, ImageType.Series));
+
+        await Import(
+            database,
+            batchSize: 100,
+            CreateSpot(1, ImageType.Series),
+            CreateSpot(2, ImageType.Movie)
+        );
+
+        await AssertCategories(database, [NewznabCategory.Tv], [NewznabCategory.Movies]);
+        var spots = await database.GetSpots();
+        await Assert.That(spots.Max(s => s.MessageNumber)).IsEqualTo(2);
+    }
+
+    /// <summary>
+    /// Stores a spot the way an earlier import would have, so that reading it again under its current
+    /// article number is not skipped by the import.
+    /// </summary>
+    private static async Task StoreUnderOlderArticleNumber(TestDatabase database, Spot spot)
+    {
+        await Import(database, batchSize: 100, spot);
+
+        await using var dbContext = database.CreateDbContext();
+        await dbContext.Spots.ExecuteUpdateAsync(s => s.SetProperty(x => x.MessageNumber, 0));
     }
 
     private static Spot CreateSpot(long messageNumber, params ImageType[] imageTypes)

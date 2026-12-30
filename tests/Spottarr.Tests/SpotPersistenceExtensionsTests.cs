@@ -91,6 +91,19 @@ internal sealed class SpotPersistenceExtensionsTests
         await Assert.That(Categories(spots[1])).IsEquivalentTo([NewznabCategory.Tv]);
     }
 
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task AcceptsNoSpotsForSearchIndex(bool replaceExisting)
+    {
+        using var database = await TestDatabase.Create();
+
+        await using var dbContext = database.CreateDbContext();
+        await dbContext.UpsertFtsSpotsAsync([], replaceExisting, default);
+
+        await Assert.That(dbContext.FtsSpots.Count()).IsEqualTo(0);
+    }
+
     private static async Task Upsert(
         TestDatabase database,
         bool replaceExisting,

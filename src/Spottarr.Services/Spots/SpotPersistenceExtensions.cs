@@ -176,6 +176,10 @@ internal static class SpotPersistenceExtensions
             })
             .ToList();
 
+        // The bulk insert throws when there are no entities to insert.
+        if (ftsSpots.Count == 0)
+            return;
+
         await dbContext.ExecuteBulkInsertAsync(ftsSpots, cancellationToken: cancellationToken);
     }
 }
