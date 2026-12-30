@@ -9,6 +9,7 @@ namespace Spottarr.Tests;
 internal sealed class NntpGroupServer : IAsyncDisposable
 {
     private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly CancellationTokenSource _cancellation = new();
     private readonly long _highWaterMark;
     private readonly Task _serving;
 
@@ -17,26 +18,36 @@ internal sealed class NntpGroupServer : IAsyncDisposable
         _highWaterMark = highWaterMark;
         _listener.Start();
         Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
-        _serving = Serve();
+        _serving = Serve(_cancellation.Token);
     }
 
     public int Port { get; }
 
     public async ValueTask DisposeAsync()
     {
-        await _serving;
-        _listener.Dispose();
+        try
+        {
+            // A test that fails before it connects would otherwise leave the server waiting forever.
+            await _cancellation.CancelAsync();
+            await _serving;
+        }
+        catch (OperationCanceledException) when (_cancellation.IsCancellationRequested) { }
+        finally
+        {
+            _listener.Dispose();
+            _cancellation.Dispose();
+        }
     }
 
-    private async Task Serve()
+    private async Task Serve(CancellationToken cancellationToken)
     {
-        using var client = await _listener.AcceptTcpClientAsync();
+        using var client = await _listener.AcceptTcpClientAsync(cancellationToken);
         await using var stream = client.GetStream();
         using var reader = new StreamReader(stream);
         await using var writer = new StreamWriter(stream) { AutoFlush = true, NewLine = "\r\n" };
 
-        await writer.WriteLineAsync("200 ready");
-        while (await reader.ReadLineAsync() is { } command)
+        await writer.WriteLineAsync("200 ready".AsMemory(), cancellationToken);
+        while (await reader.ReadLineAsync(cancellationToken) is { } command)
         {
             var response = command.Split(' ')[0].ToUpperInvariant() switch
             {
@@ -45,7 +56,7 @@ internal sealed class NntpGroupServer : IAsyncDisposable
                 "QUIT" => "205 bye",
                 _ => "500 unknown command",
             };
-            await writer.WriteLineAsync(response);
+            await writer.WriteLineAsync(response.AsMemory(), cancellationToken);
 
             if (response.StartsWith("205", StringComparison.Ordinal))
                 break;

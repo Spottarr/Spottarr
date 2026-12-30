@@ -21,9 +21,17 @@ internal sealed class TestDatabase : IDbContextFactory<SpottarrDbContext>, IDisp
     public static async Task<TestDatabase> Create()
     {
         var database = new TestDatabase();
-        await using var dbContext = database.CreateDbContext();
-        await dbContext.Database.MigrateAsync();
-        return database;
+        try
+        {
+            await using var dbContext = database.CreateDbContext();
+            await dbContext.Database.MigrateAsync();
+            return database;
+        }
+        catch
+        {
+            database.Dispose();
+            throw;
+        }
     }
 
     public SpottarrDbContext CreateDbContext()
@@ -62,14 +70,6 @@ internal sealed class TestDatabase : IDbContextFactory<SpottarrDbContext>, IDisp
             .Include(s => s.NewznabCategories)
             .OrderBy(s => s.MessageNumber)
             .ToListAsync();
-    }
-
-    public async Task MarkForReindex()
-    {
-        await using var dbContext = CreateDbContext();
-        await dbContext.Spots.ExecuteUpdateAsync(s =>
-            s.SetProperty(x => x.IndexedAt, (DateTime?)null)
-        );
     }
 
     public static Spot CreateSpot(long messageNumber, params NewznabCategory[] categories) =>

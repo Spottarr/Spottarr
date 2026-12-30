@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Spottarr.Configuration.Options;
@@ -60,15 +61,22 @@ internal sealed class SpotReprocessingTests
     public async Task ReindexUpdatesSearchIndexOfSpotsWithoutCategories()
     {
         using var database = await TestDatabase.Create();
-        await database.Add(TestDatabase.CreateSpot(1));
-
-        // Reindexed twice, so the second run has to replace an existing entry.
-        await Reindex(database);
-        await database.MarkForReindex();
+        var spot = TestDatabase.CreateSpot(1);
+        spot.Title = "OriginalTitle";
+        await database.Add(spot);
         await Reindex(database);
 
         await using var dbContext = database.CreateDbContext();
-        await Assert.That(dbContext.FtsSpots.Count(f => f.Match == "spot")).IsEqualTo(1);
+        await Assert.That(dbContext.FtsSpots.Count(f => f.Match == "OriginalTitle")).IsEqualTo(1);
+
+        await dbContext.Spots.ExecuteUpdateAsync(s =>
+            s.SetProperty(x => x.Title, "UpdatedTitle")
+                .SetProperty(x => x.IndexedAt, (DateTime?)null)
+        );
+        await Reindex(database);
+
+        await Assert.That(dbContext.FtsSpots.Count(f => f.Match == "OriginalTitle")).IsEqualTo(0);
+        await Assert.That(dbContext.FtsSpots.Count(f => f.Match == "UpdatedTitle")).IsEqualTo(1);
     }
 
     [Test]
