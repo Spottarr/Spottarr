@@ -88,7 +88,7 @@ internal static class SpotPersistenceExtensions
             )
             .ToList();
 
-        await dbContext.ExecuteBulkInsertAsync(categories, cancellationToken: cancellationToken);
+        await dbContext.BulkInsertAsync(categories, cancellationToken);
     }
 
     public static Task UpsertFtsSpotsAsync(
@@ -172,6 +172,19 @@ internal static class SpotPersistenceExtensions
             })
             .ToList();
 
-        await dbContext.ExecuteBulkInsertAsync(ftsSpots, cancellationToken: cancellationToken);
+        await dbContext.BulkInsertAsync(ftsSpots, cancellationToken);
     }
+
+    /// <summary>
+    /// The bulk insert throws when it is given no entities.
+    /// </summary>
+    private static Task BulkInsertAsync<T>(
+        this SpottarrDbContext dbContext,
+        IReadOnlyCollection<T> entities,
+        CancellationToken cancellationToken
+    )
+        where T : class =>
+        entities.Count == 0
+            ? Task.CompletedTask
+            : dbContext.ExecuteBulkInsertAsync(entities, cancellationToken: cancellationToken);
 }
